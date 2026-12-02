@@ -2,7 +2,7 @@ import AppKit
 
 extension BatteryGlyph {
 
-	/// Draw the reference's 112 × 56 geometry at menu bar scale, with macOS supplying the template tint.
+	/// Draw on a 112 × 56 grid at quarter scale, matching the system battery's visible footprint.
 	static func outlined( percent: Int, charging: Bool, pluggedIn: Bool ) -> NSImage {
 		let image = NSImage( size: NSSize( width: 28, height: 14 ), flipped: true ) { _ in
 			guard let context = NSGraphicsContext.current?.cgContext else { return false }
@@ -10,8 +10,8 @@ extension BatteryGlyph {
 			defer { context.restoreGState() }
 			context.scaleBy( x: 0.25, y: 0.25 )
 
-			let body = CGPath( roundedRect: CGRect( x: 6, y: 10, width: 86, height: 36 ), cornerWidth: 10, cornerHeight: 10, transform: nil )
-			let inner = CGRect( x: 11, y: 15, width: 76, height: 26 )
+			let body = CGPath( roundedRect: CGRect( x: 6, y: 6, width: 90, height: 44 ), cornerWidth: 10, cornerHeight: 10, transform: nil )
+			let inner = CGRect( x: 11, y: 12, width: 80, height: 32 )
 			let fillFraction = CGFloat( min( max( percent, 0 ), 100 ) ) / 100
 
 			// Isolate the body so the cutout clears only its outline and fill.
@@ -35,7 +35,7 @@ extension BatteryGlyph {
 				context.setBlendMode( .destinationOut )
 				context.setFillColor( NSColor.black.cgColor )
 				context.setStrokeColor( NSColor.black.cgColor )
-				context.setLineWidth( charging ? 7.5 : 6.5 )
+				context.setLineWidth( charging ? 9 : 8.5 )
 				context.addPath( mark )
 				context.drawPath( using: .fillStroke )
 
@@ -50,7 +50,7 @@ extension BatteryGlyph {
 			}
 			context.endTransparencyLayer()
 
-			let terminal = CGRect( x: 96.5, y: 21, width: 5.5, height: 14 )
+			let terminal = CGRect( x: 100.5, y: 20, width: 5.5, height: 16 )
 			context.setFillColor( NSColor.black.withAlphaComponent( 0.55 ).cgColor )
 			context.addPath( CGPath( roundedRect: terminal, cornerWidth: 2.75, cornerHeight: 2.75, transform: nil ) )
 			context.fillPath()
@@ -67,7 +67,7 @@ extension BatteryGlyph {
 			CGPoint( x: 43.5, y: 46 ), CGPoint( x: 59, y: 26 ), CGPoint( x: 49.5, y: 26 ),
 		] )
 		path.closeSubpath()
-		return path
+		return centeredMark( path, width: 28, height: 48 )
 	}()
 
 	private static let outlinePlug: CGPath = {
@@ -85,6 +85,16 @@ extension BatteryGlyph {
 		path.addRoundedRect( in: CGRect( x: 42, y: 9, width: 4.4, height: 10 ), cornerWidth: 2.2, cornerHeight: 2.2 )
 		path.addRoundedRect( in: CGRect( x: 51.6, y: 9, width: 4.4, height: 10 ), cornerWidth: 2.2, cornerHeight: 2.2 )
 		path.addRoundedRect( in: CGRect( x: 47, y: 34.5, width: 4, height: 11 ), cornerWidth: 2, cornerHeight: 2 )
-		return path
+		return centeredMark( path, width: 32, height: 50 )
 	}()
+
+	private static func centeredMark( _ path: CGPath, width: CGFloat, height: CGFloat ) -> CGPath {
+		let bounds = path.boundingBoxOfPath
+		let scaleX = width / bounds.width, scaleY = height / bounds.height
+		var transform = CGAffineTransform(
+			a: scaleX, b: 0, c: 0, d: scaleY,
+			tx: 51 - bounds.midX * scaleX, ty: 27.5 - bounds.midY * scaleY
+		)
+		return path.copy( using: &transform ) ?? path
+	}
 }
