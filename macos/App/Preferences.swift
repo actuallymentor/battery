@@ -19,7 +19,7 @@ enum IconStyle: String, CaseIterable, Identifiable {
 	var title: String {
 		switch self {
 		case .battery: return "Battery"
-		case .batteryInline: return "Battery (number inside)"
+		case .batteryInline: return "Capsule"
 		case .bolt: return "Bolt"
 		case .shield: return "Shield"
 		}
