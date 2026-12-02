@@ -14,9 +14,16 @@ enum Pref {
 }
 
 enum IconStyle: String, CaseIterable, Identifiable {
-	case battery, bolt, shield
+	case battery, outline, bolt, shield
 	var id: String { rawValue }
-	var title: String { switch self { case .battery: return "Battery"; case .bolt: return "Bolt"; case .shield: return "Shield" } }
+	var title: String {
+		switch self {
+		case .battery: return "Classic"
+		case .outline: return "Outline"
+		case .bolt: return "Bolt"
+		case .shield: return "Shield"
+		}
+	}
 }
 
 /// Follows the device theme unless the user picks one

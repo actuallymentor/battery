@@ -34,6 +34,42 @@ final class GUITests: E2ECase {
 		XCTAssertFalse( item.help.isEmpty, "the tooltip carries the status line" )
 	}
 
+	func testOutlineIconLoadsFromSettingsAndShowsPercentageBesideIt() throws {
+		let domain = "co.palokaj.battery"
+		let iconKey = "menuBarIconStyle", percentKey = "showPercentInMenuBar"
+		let originalIcon = sh( "/usr/bin/defaults", [ "read", domain, iconKey ] ).out
+		let originalPercent = sh( "/usr/bin/defaults", [ "read", domain, percentKey ] ).out
+		defer {
+			GUI.quit()
+			_ = sh( "/usr/bin/defaults", originalIcon.isEmpty ? [ "delete", domain, iconKey ] : [ "write", domain, iconKey, originalIcon ] )
+			_ = sh( "/usr/bin/defaults", originalPercent.isEmpty ? [ "delete", domain, percentKey ] : [ "write", domain, percentKey, "-bool", originalPercent == "1" ? "true" : "false" ] )
+			GUI.launch()
+		}
+
+		func readyWidth() -> CGFloat? {
+			guard let item = GUI.menuBarItem, !item.help.isEmpty, item.help != "Battery" else { return nil }
+			return item.frame?.width
+		}
+
+		GUI.quit()
+		XCTAssertTrue( sh( "/usr/bin/defaults", [ "write", domain, percentKey, "-bool", "false" ] ).ok )
+		XCTAssertTrue( sh( "/usr/bin/defaults", [ "write", domain, iconKey, "battery" ] ).ok )
+		XCTAssertTrue( GUI.launch() )
+		let classicWidth = try XCTUnwrap( eventually( 10, readyWidth ) )
+
+		GUI.quit()
+		XCTAssertTrue( sh( "/usr/bin/defaults", [ "write", domain, iconKey, "outline" ] ).ok )
+		XCTAssertTrue( GUI.launch() )
+		let outlineWidth = try XCTUnwrap( eventually( 10, readyWidth ) )
+		XCTAssertEqual( outlineWidth - classicWidth, 3, accuracy: 0.5 )
+
+		let settings = try XCTUnwrap( GUI.openSettings( tab: "General" ), GUI.snapshot )
+		let toggle = try XCTUnwrap( GUI.toggle( "Show percentage", in: settings ) )
+		XCTAssertFalse( toggle.on )
+		XCTAssertTrue( toggle.press() )
+		XCTAssertTrue( until( 5 ) { GUI.menuBarItem?.title.contains( "%" ) == true } )
+	}
+
 	func testTooltipTracksChargeState() throws {
 		CLI.battery( "maintain", "80" )
 		let held = eventually( 15 ) { GUI.menuBarItem?.help.contains( "Holding at limit" ) == true ? true : nil }
@@ -240,7 +276,7 @@ final class GUITests: E2ECase {
 
 	func testGeneralTabHasTheExpectedControls() throws {
 		let w = try XCTUnwrap( GUI.openSettings( tab: "General" ) )
-		for label in [ "Open at login", "Show battery percentage", "Low battery notification" ] {
+		for label in [ "Open at login", "Show percentage", "Low battery notification" ] {
 			XCTAssertNotNil( GUI.toggle( label, in: w ), "\( label ) toggle missing" )
 		}
 		XCTAssertNotNil( w.find { $0.label.contains( "Appearance" ) || ( $0.value as? String ) == "Appearance" } )
@@ -248,7 +284,7 @@ final class GUITests: E2ECase {
 
 	func testShowPercentageToggleChangesTheMenuBarTitle() throws {
 		let w = try XCTUnwrap( GUI.openSettings( tab: "General" ) )
-		let toggle = try XCTUnwrap( GUI.toggle( "Show battery percentage", in: w ) )
+		let toggle = try XCTUnwrap( GUI.toggle( "Show percentage", in: w ) )
 		let was = toggle.on
 		toggle.press()
 		let flipped = eventually( 5 ) { ( GUI.menuBarItem?.title.contains( "%" ) == true ) == !was ? true : nil }

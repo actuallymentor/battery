@@ -40,7 +40,9 @@ struct MenuBarLabel: View {
 
 	var body: some View {
 		HStack( spacing: 3 ) {
-			if style == .battery, helper == .ready, let status {
+			if style == .outline, helper == .ready, let status {
+				Image( nsImage: BatteryGlyph.outlined( percent: status.percent, charging: status.isChargingNow, pluggedIn: status.acAttached ) )
+			} else if style == .battery, helper == .ready, let status {
 				Image( nsImage: BatteryGlyph.image( percent: status.percent, charging: status.isChargingNow, paused: status.chargingPaused ) )
 			} else {
 				Image( systemName: symbol )
@@ -55,7 +57,7 @@ struct MenuBarLabel: View {
 		switch style {
 		case .bolt: return s.chargingEnabled == false ? "pause.circle" : "bolt.fill"
 		case .shield: return s.maintain != nil ? "shield.lefthalf.filled" : "shield"
-		case .battery: return "battery.100percent"   // drawn by BatteryGlyph while the helper answers; this is the fallback
+		case .battery, .outline: return "battery.100percent"   // drawn by BatteryGlyph while the helper answers; this is the fallback
 		}
 	}
 

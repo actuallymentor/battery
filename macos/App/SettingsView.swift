@@ -69,7 +69,7 @@ struct SettingsView: View {
 					}
 				}
 				Section( "Menu bar" ) {
-					Toggle( "Show battery percentage", isOn: $showPercent )
+					Toggle( "Show percentage", isOn: $showPercent )
 					Picker( "Icon", selection: $iconStyle ) {
 						ForEach( IconStyle.allCases ) { Text( $0.title ).tag( $0 ) }
 					}
