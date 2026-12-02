@@ -41,7 +41,7 @@ struct MenuBarLabel: View {
 	var body: some View {
 		HStack( spacing: 3 ) {
 			if drawsGlyph, let status {
-				let glyph = Image( nsImage: BatteryGlyph.image( percent: status.percent, charging: status.isChargingNow, paused: status.chargingPaused, inlinePercent: showsInlinePercent ) )
+				let glyph = Image( nsImage: batteryImage( status ) )
 				if showsInlinePercent {
 					glyph.accessibilityLabel( Text( "Battery \( status.percent ) percent" ) )
 				} else {
@@ -53,6 +53,13 @@ struct MenuBarLabel: View {
 			if showPercent, let status, !showsInlinePercent { Text( "\( status.percent )%" ).monospacedDigit() }
 		}
 		.help( status?.statusLine ?? "Battery" )
+	}
+
+	private func batteryImage( _ status: BatteryStatus ) -> NSImage {
+		if style == .batteryInline {
+			return BatteryGlyph.capsule( percent: status.percent, charging: status.isChargingNow, showsPlug: showPercent ? status.chargingPaused : status.acAttached, showPercent: showPercent )
+		}
+		return BatteryGlyph.standard( percent: status.percent, charging: status.isChargingNow, paused: status.chargingPaused )
 	}
 
 	/// The glyph is drawn while the helper answers; the inline style then carries the number, so no separate text

@@ -9,7 +9,7 @@ enum BatteryGlyph {
 	private static let size = NSSize( width: 25, height: 12 )
 	/// The capsule's tint alpha: a gray against a dark or light menu bar, never a fixed color
 	private static let capsuleAlpha: CGFloat = 0.45
-	private static let inlineSize = NSSize( width: 25, height: 13 )
+	private static let capsuleSize = NSSize( width: 28, height: 14 )
 	/// The design's rounded number, enlarged to fill the menu bar capsule
 	private static let numberFont: NSFont = {
 		let base = NSFont.systemFont( ofSize: 10, weight: .heavy )
@@ -19,16 +19,10 @@ enum BatteryGlyph {
 	/// The rounded font is wide; stretch it vertically so the digits fill the capsule's height
 	private static let textStretch: CGFloat = 1.12
 
-	/// `percent` 0...100. `charging` adds a bolt, `paused` a pause mark.
-	/// `inlinePercent` draws the capsule with the number inside (no % sign), the mark and number centered together.
-	static func image( percent: Int, charging: Bool, paused: Bool = false, inlinePercent: Bool = false ) -> NSImage {
-		inlinePercent ? capsule( percent: percent, charging: charging, paused: paused ) : standard( percent: percent, charging: charging, paused: paused )
-	}
-
 	// MARK: Standard glyph
 
 	/// A template image: macOS tints it for light, dark and the highlighted menu bar.
-	private static func standard( percent: Int, charging: Bool, paused: Bool ) -> NSImage {
+	static func standard( percent: Int, charging: Bool, paused: Bool ) -> NSImage {
 
 		let image = NSImage( size: size, flipped: false ) { _ in
 
@@ -74,13 +68,13 @@ enum BatteryGlyph {
 
 	// MARK: Inline capsule
 
-	private static func capsule( percent: Int, charging: Bool, paused: Bool ) -> NSImage {
+	static func capsule( percent: Int, charging: Bool, showsPlug: Bool, showPercent: Bool ) -> NSImage {
 
-		let image = NSImage( size: inlineSize, flipped: false ) { _ in
+		let image = NSImage( size: capsuleSize, flipped: false ) { _ in
 
-			// A filled capsule
-			let body = NSRect( x: 0.5, y: 0.5, width: 22.2, height: 12 )
-			let capsule = NSBezierPath( roundedRect: body, xRadius: 3.3, yRadius: 3.3 )
+			// Both modes share the reference's quarter-scale battery body and terminal.
+			let body = NSRect( x: 1, y: 1.5, width: 22.5, height: 11 )
+			let capsule = NSBezierPath( roundedRect: body, xRadius: 3.25, yRadius: 3.25 )
 			NSColor.black.withAlphaComponent( capsuleAlpha ).setFill()
 			capsule.fill()
 
@@ -95,34 +89,42 @@ enum BatteryGlyph {
 			}
 
 			// Terminal nub, same translucent tint
-			let nub = NSBezierPath( roundedRect: NSRect( x: body.maxX + 0.8, y: 4.4, width: 1.3, height: 4.2 ), xRadius: 0.65, yRadius: 0.65 )
+			let nub = NSBezierPath( roundedRect: NSRect( x: body.maxX + 1, y: 5, width: 1.5, height: 4 ), xRadius: 0.75, yRadius: 0.75 )
 			NSColor.black.withAlphaComponent( capsuleAlpha ).setFill()
 			nub.fill()
-
-			// Number and mark are one group, centered by the glyph ink rather than the line box
-			let string = NSAttributedString( string: "\( min( max( percent, 0 ), 100 ) )", attributes: [ .font: numberFont, .foregroundColor: NSColor.black, .kern: -0.25 ] )
-			let line = CTLineCreateWithAttributedString( string )
-			let ink = CTLineGetBoundsWithOptions( line, .useGlyphPathBounds )
-			let markWidth: CGFloat = 5.2
-			let gap: CGFloat = 0.8
 
 			// Carve them through the fill and the capsule, so they show the menu bar background as one color
 			NSGraphicsContext.saveGraphicsState()
 			capsule.addClip()
 			NSGraphicsContext.current?.compositingOperation = .destinationOut
-			if charging || paused {
-				let groupWidth = markWidth + gap + ink.width
-				let start = body.midX - groupWidth / 2
-				drawMark( charging: charging, in: NSRect( x: start, y: body.midY - 4.4, width: markWidth, height: 8.8 ) )
-				drawText( line, ink: ink, centerX: start + markWidth + gap + ink.width / 2, centerY: body.midY )
-			} else {
-				drawText( line, ink: ink, centerX: body.midX, centerY: body.midY )
+			if showPercent {
+				drawInlinePercent( percent, charging: charging, showsPlug: showsPlug, in: body )
+			} else if charging || showsPlug {
+				let width: CGFloat = charging ? 5.5 : 6
+				let height: CGFloat = charging ? 8.5 : 8.75
+				drawMark( charging: charging, in: NSRect( x: body.midX - width / 2, y: body.midY - height / 2, width: width, height: height ) )
 			}
 			NSGraphicsContext.restoreGraphicsState()
 			return true
 		}
 		image.isTemplate = true
 		return image
+	}
+
+	/// Center the number and optional mark together by the glyph ink.
+	private static func drawInlinePercent( _ percent: Int, charging: Bool, showsPlug: Bool, in body: NSRect ) {
+		let string = NSAttributedString( string: "\( min( max( percent, 0 ), 100 ) )", attributes: [ .font: numberFont, .foregroundColor: NSColor.black, .kern: -0.25 ] )
+		let line = CTLineCreateWithAttributedString( string )
+		let ink = CTLineGetBoundsWithOptions( line, .useGlyphPathBounds )
+		let markWidth: CGFloat = 5.2
+		let gap: CGFloat = 0.8
+		var textCenter = body.midX
+		if charging || showsPlug {
+			let start = body.midX - ( markWidth + gap + ink.width ) / 2
+			drawMark( charging: charging, in: NSRect( x: start, y: body.midY - 4.4, width: markWidth, height: 8.8 ) )
+			textCenter += ( markWidth + gap ) / 2
+		}
+		drawText( line, ink: ink, centerX: textCenter, centerY: body.midY )
 	}
 
 	/// Draws the line by its glyph ink, so the digits sit centered both ways.
