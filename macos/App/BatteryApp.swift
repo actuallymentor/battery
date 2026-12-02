@@ -40,22 +40,39 @@ struct MenuBarLabel: View {
 
 	var body: some View {
 		HStack( spacing: 3 ) {
-			if style == .battery, helper == .ready, let status {
-				Image( nsImage: BatteryGlyph.image( percent: status.percent, charging: status.isChargingNow, paused: status.chargingPaused ) )
+			if drawsGlyph, let status {
+				let glyph = Image( nsImage: batteryImage( status ) )
+				if showsInlinePercent {
+					glyph.accessibilityLabel( Text( "Battery \( status.percent ) percent" ) )
+				} else {
+					glyph
+				}
 			} else {
 				Image( systemName: symbol )
 			}
-			if showPercent, let status { Text( "\( status.percent )%" ).monospacedDigit() }
+			if showPercent, let status, !showsInlinePercent { Text( "\( status.percent )%" ).monospacedDigit() }
 		}
 		.help( status?.statusLine ?? "Battery" )
 	}
+
+	private func batteryImage( _ status: BatteryStatus ) -> NSImage {
+		if style == .batteryInline {
+			return BatteryGlyph.capsule( percent: status.percent, charging: status.isChargingNow, showsPlug: showPercent ? status.chargingPaused : status.acAttached, showPercent: showPercent )
+		}
+		return BatteryGlyph.standard( percent: status.percent, charging: status.isChargingNow, paused: status.chargingPaused )
+	}
+
+	/// The glyph is drawn while the helper answers; the inline style then carries the number, so no separate text
+	private var drawsGlyph: Bool { ( style == .battery || style == .batteryInline ) && helper == .ready }
+
+	private var showsInlinePercent: Bool { style == .batteryInline && showPercent && helper == .ready && status != nil }
 
 	private var symbol: String {
 		guard helper == .ready, let s = status else { return "exclamationmark.triangle" }
 		switch style {
 		case .bolt: return s.chargingEnabled == false ? "pause.circle" : "bolt.fill"
 		case .shield: return s.maintain != nil ? "shield.lefthalf.filled" : "shield"
-		case .battery: return "battery.100percent"   // drawn by BatteryGlyph while the helper answers; this is the fallback
+		case .battery, .batteryInline: return "battery.100percent"   // drawn by BatteryGlyph while the helper answers; this is the fallback
 		}
 	}
 

@@ -257,6 +257,77 @@ final class GUITests: E2ECase {
 		XCTAssertTrue( until( 5 ) { ( GUI.menuBarItem?.title.contains( "%" ) == true ) == was } )
 	}
 
+	/// The inline style draws the number inside the battery, so the separate "80%" text (and its menu bar width) goes away
+	func testInlineIconPutsThePercentageInsideTheBattery() throws {
+		let read = { sh( "/usr/bin/defaults", [ "read", "co.palokaj.battery", $0 ] ).out }
+		let originalStyle = read( "menuBarIconStyle" ), originalPercent = read( "showPercentInMenuBar" )
+		defer {
+			GUI.quit()
+			write( "menuBarIconStyle", originalStyle )
+			write( "showPercentInMenuBar", originalPercent )
+			GUI.launch()
+		}
+
+		GUI.quit()
+		write( "showPercentInMenuBar", "1" )
+		write( "menuBarIconStyle", "battery" )
+		XCTAssertTrue( GUI.launch() )
+		XCTAssertTrue( until( 10 ) { GUI.menuBarItem?.title.contains( "%" ) == true }, "the beside style shows the separate percentage" )
+
+		GUI.quit()
+		write( "menuBarIconStyle", "batteryInline" )
+		XCTAssertTrue( GUI.launch() )
+		XCTAssertTrue( until( 10 ) { GUI.menuBarItem?.title.contains( "%" ) == false }, "inline style must drop the separate text, got \( GUI.menuBarItem?.title ?? "nil" )" )
+		XCTAssertFalse( GUI.menuBarItem?.help.isEmpty ?? true, "the tooltip still carries the status" )
+	}
+
+	func testInlineIconKeepsItsWidthWhenPercentageIsHidden() throws {
+		let originalStyle = sh( "/usr/bin/defaults", [ "read", "co.palokaj.battery", "menuBarIconStyle" ] ).out
+		let originalPercent = sh( "/usr/bin/defaults", [ "read", "co.palokaj.battery", "showPercentInMenuBar" ] ).out
+		defer {
+			GUI.quit()
+			write( "menuBarIconStyle", originalStyle )
+			write( "showPercentInMenuBar", originalPercent )
+			GUI.launch()
+		}
+
+		func readyMenuBarWidth() -> CGFloat? {
+			guard let item = GUI.menuBarItem, !item.help.isEmpty, item.help != "Battery" else { return nil }
+			return item.frame?.width
+		}
+
+		GUI.quit()
+		write( "menuBarIconStyle", "battery" )
+		write( "showPercentInMenuBar", "0" )
+		XCTAssertTrue( GUI.launch() )
+		let standardWidth = try XCTUnwrap( eventually( 10, readyMenuBarWidth ) )
+
+		GUI.quit()
+		write( "menuBarIconStyle", "batteryInline" )
+		write( "showPercentInMenuBar", "1" )
+		XCTAssertTrue( GUI.launch() )
+		let settings = try XCTUnwrap( GUI.openSettings( tab: "General" ), GUI.snapshot )
+		let toggle = try XCTUnwrap( GUI.toggle( "Show battery percentage", in: settings ) )
+		let shownWidth = try XCTUnwrap( eventually( 10, readyMenuBarWidth ) )
+		XCTAssertGreaterThan( shownWidth, standardWidth )
+		XCTAssertTrue( toggle.on )
+		XCTAssertTrue( toggle.press() )
+		XCTAssertTrue( until( 5 ) { !toggle.on } )
+		XCTAssertTrue( until( 5 ) {
+			guard let width = readyMenuBarWidth() else { return false }
+			return abs( width - shownWidth ) <= 0.5 && GUI.menuBarItem?.title.contains( "%" ) == false
+		} )
+	}
+
+	/// Empty restores the default (key absent) instead of pinning a value
+	private func write( _ key: String, _ value: String ) {
+		if value.isEmpty { _ = sh( "/usr/bin/defaults", [ "delete", "co.palokaj.battery", key ] ) }
+		else if key == "showPercentInMenuBar" {
+			_ = sh( "/usr/bin/defaults", [ "write", "co.palokaj.battery", key, "-bool", value == "1" ? "true" : "false" ] )
+		}
+		else { _ = sh( "/usr/bin/defaults", [ "write", "co.palokaj.battery", key, value ] ) }
+	}
+
 	func testHelperTabReportsAReadyHelper() throws {
 		let w = try XCTUnwrap( GUI.openSettings( tab: "Helper" ) )
 		let texts = w.all { $0.role == "AXStaticText" }.compactMap { $0.value as? String }
