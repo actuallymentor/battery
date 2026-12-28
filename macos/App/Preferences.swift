@@ -8,6 +8,7 @@ enum Pref {
 	static let appearance = "appearance"
 	static let iconStyle = "menuBarIconStyle"
 	static let lowBatteryAlert = "lowBatteryAlert"
+	static let lowBatterySpoken = "lowBatterySpoken"
 	static let lowBatteryLevel = "lowBatteryLevel"
 	static let legacyDeclined = "legacyCleanupDeclined"
 	static let loginItemDefaulted = "loginItemDefaulted"
@@ -36,6 +37,7 @@ extension UserDefaults {
 			Pref.appearance: Appearance.system.rawValue,
 			Pref.iconStyle: IconStyle.battery.rawValue,
 			Pref.lowBatteryAlert: true,
+			Pref.lowBatterySpoken: false,
 			Pref.lowBatteryLevel: 15,
 		] )
 	}
