@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Settings → General → **Speak low battery alert**: says "Battery low" once per discharge at the alert level, at 40% volume even when muted, then restores the volume (#358, #364). Off by default, works with or without the notification.
+
 ## 2.0.0-beta.2 (2026-11-13)
 
 ### Changed

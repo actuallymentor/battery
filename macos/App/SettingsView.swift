@@ -9,6 +9,7 @@ struct SettingsView: View {
 	@AppStorage( Pref.appearance ) private var appearance = Appearance.system
 	@AppStorage( Pref.iconStyle ) private var iconStyle = IconStyle.battery
 	@AppStorage( Pref.lowBatteryAlert ) private var lowAlert = true
+	@AppStorage( Pref.lowBatterySpoken ) private var lowSpoken = false
 	@AppStorage( Pref.lowBatteryLevel ) private var lowLevel = 15
 	@State private var confirmUninstall = false
 
@@ -76,7 +77,12 @@ struct SettingsView: View {
 				}
 				Section( "Alerts" ) {
 					Toggle( "Low battery notification", isOn: $lowAlert )
-					if lowAlert { Stepper( "Alert at \( lowLevel )%", value: $lowLevel, in: 5...50, step: 5 ) }
+					VStack( alignment: .leading, spacing: 2 ) {
+						Toggle( "Speak low battery alert", isOn: $lowSpoken )
+						Text( "Says \"Battery low\" at 40% volume, even when muted, then restores your volume." )
+							.font( .caption ).foregroundStyle( .secondary ).fixedSize( horizontal: false, vertical: true )
+					}
+					if lowAlert || lowSpoken { Stepper( "Alert at \( lowLevel )%", value: $lowLevel, in: 5...50, step: 5 ) }
 				}
 			}
 			.tabItem { Label( "General", systemImage: "gearshape" ) }

@@ -240,7 +240,7 @@ final class GUITests: E2ECase {
 
 	func testGeneralTabHasTheExpectedControls() throws {
 		let w = try XCTUnwrap( GUI.openSettings( tab: "General" ) )
-		for label in [ "Open at login", "Show battery percentage", "Low battery notification" ] {
+		for label in [ "Open at login", "Show battery percentage", "Low battery notification", "Speak low battery alert" ] {
 			XCTAssertNotNil( GUI.toggle( label, in: w ), "\( label ) toggle missing" )
 		}
 		XCTAssertNotNil( w.find { $0.label.contains( "Appearance" ) || ( $0.value as? String ) == "Appearance" } )

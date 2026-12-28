@@ -315,12 +315,15 @@ final class AppModel {
 	// MARK: Alerts
 
 	private func checkLowBattery() {
-		guard let s = status, defaults.bool( forKey: Pref.lowBatteryAlert ) else { return }
+		let notify = defaults.bool( forKey: Pref.lowBatteryAlert ), speak = defaults.bool( forKey: Pref.lowBatterySpoken )
+		guard let s = status, notify || speak else { return }
 		let threshold = defaults.integer( forKey: Pref.lowBatteryLevel )
 
 		if s.percent <= threshold, !s.acAttached {
 			guard !alertedLow else { return }
 			alertedLow = true
+			if speak { SpokenAlert.speak() }
+			guard notify else { return }
 			let content = UNMutableNotificationContent()
 			content.title = "Battery at \( s.percent )%"
 			content.body = "Plug in soon."
